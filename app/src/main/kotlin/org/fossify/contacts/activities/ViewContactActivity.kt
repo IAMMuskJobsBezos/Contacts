@@ -15,6 +15,7 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.checkAppSideloading
 import org.fossify.commons.extensions.formatPhoneNumber
+import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
 import org.fossify.commons.extensions.getContactUriRawId
 import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getLookupKeyFromUri
@@ -169,6 +170,7 @@ class ViewContactActivity : ContactActivity() {
         val textColor = getProperTextColor()
         val primaryColor = getProperPrimaryColor()
         binding.contactTabBar.apply {
+            root.setBackgroundColor(getBottomNavigationBackgroundColor())
             tabBarKeypadIcon.applyColorFilter(primaryColor)
             tabBarKeypadLabel.setTextColor(primaryColor)
             tabBarRecentsIcon.applyColorFilter(primaryColor)
