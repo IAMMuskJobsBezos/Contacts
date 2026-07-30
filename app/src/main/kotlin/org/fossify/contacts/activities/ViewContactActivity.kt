@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.provider.CallLog.Calls
 import android.provider.ContactsContract
 import androidx.core.graphics.ColorUtils
 import com.bumptech.glide.Glide
@@ -23,6 +24,7 @@ import org.fossify.commons.extensions.getLookupUriRawId
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getProperTextColor
+import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.insetsController
 import org.fossify.commons.extensions.isPackageInstalled
 import org.fossify.commons.extensions.toast
@@ -31,6 +33,7 @@ import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.CONTACT_ID
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.IS_PRIVATE
+import org.fossify.commons.helpers.PERMISSION_READ_CALL_LOG
 import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.contacts.R
@@ -73,6 +76,7 @@ class ViewContactActivity : ContactActivity() {
         super.onResume()
         window.insetsController().isAppearanceLightStatusBars = getProperBackgroundColor().getContrastColor() != Color.WHITE
         setupTabBarColors()
+        refreshRecentsDot()
 
         isViewIntent = intent.action == ContactsContract.QuickContact.ACTION_QUICK_CONTACT || intent.action == Intent.ACTION_VIEW
         if (isViewIntent) {
@@ -164,6 +168,30 @@ class ViewContactActivity : ContactActivity() {
         }
     }
 
+    // Contacts has no access to Phone's own missed-call "seen" bookkeeping (separate app, own
+    // private storage) so this checks the OS-standard call-log NEW flag directly instead - the
+    // same signal the elder launcher's home-screen dot uses. Without READ_CALL_LOG (denied, or
+    // just never granted) this silently stays hidden rather than erroring.
+    private fun refreshRecentsDot() {
+        val dot = binding.contactTabBar.tabBarRecentsDot
+        if (!hasPermission(PERMISSION_READ_CALL_LOG)) {
+            dot.beVisibleIf(false)
+            return
+        }
+
+        ensureBackgroundThread {
+            val selection = "(${Calls.TYPE} = ? OR ${Calls.TYPE} = ?) AND ${Calls.NEW} = 1"
+            val selectionArgs = arrayOf(Calls.MISSED_TYPE.toString(), Calls.VOICEMAIL_TYPE.toString())
+            val hasUnseen = try {
+                contentResolver.query(Calls.CONTENT_URI, arrayOf(Calls._ID), selection, selectionArgs, null)
+                    ?.use { it.count > 0 } ?: false
+            } catch (e: SecurityException) {
+                false
+            }
+            runOnUiThread { dot.beVisibleIf(hasUnseen) }
+        }
+    }
+
     // active tab = dark text color, inactive = light primary (matches the Phone fork's bar);
     // Contacts is always "active" here since this screen only exists inside that context
     private fun setupTabBarColors() {
@@ -240,6 +268,29 @@ class ViewContactActivity : ContactActivity() {
         val email = contact!!.emails.firstOrNull()?.value ?: ""
         binding.contactEmailSection.beVisibleIf(email.isNotEmpty())
         binding.contactEmail.text = email
+
+        val address = contact!!.addresses.firstOrNull()
+        val addressText = address?.value?.ifEmpty { null }
+            ?: listOfNotNull(
+                address?.street?.ifEmpty { null },
+                address?.city?.ifEmpty { null },
+                address?.region?.ifEmpty { null },
+                address?.postcode?.ifEmpty { null },
+            ).joinToString(", ")
+        binding.contactAddressSection.beVisibleIf(addressText.isNotEmpty())
+        binding.contactAddress.text = addressText
+
+        val organization = contact!!.organization
+        val organizationText = listOfNotNull(
+            organization.jobPosition.ifEmpty { null },
+            organization.company.ifEmpty { null },
+        ).joinToString(" at ")
+        binding.contactOrganizationSection.beVisibleIf(organizationText.isNotEmpty())
+        binding.contactOrganization.text = organizationText
+
+        val notes = contact!!.notes
+        binding.contactNotesSection.beVisibleIf(notes.isNotEmpty())
+        binding.contactNotes.text = notes
 
         val hasNumber = phoneNumber.isNotEmpty()
         binding.contactCallButton.beVisibleIf(hasNumber)

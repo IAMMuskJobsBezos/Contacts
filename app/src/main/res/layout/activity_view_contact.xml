@@ -209,6 +209,108 @@
                     tools:text="david@goggins.com" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/contact_address_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <View
+                    android:id="@+id/contact_address_divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider_grey" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_address_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/bigger_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:text="@string/address"
+                    android:textSize="@dimen/bigger_text_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/medium_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:layout_marginBottom="@dimen/bigger_margin"
+                    android:textSize="@dimen/edit_contact_title_size"
+                    tools:text="123 Main St, Springfield" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contact_organization_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <View
+                    android:id="@+id/contact_organization_divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider_grey" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_organization_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/bigger_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:text="@string/organization"
+                    android:textSize="@dimen/bigger_text_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_organization"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/medium_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:layout_marginBottom="@dimen/bigger_margin"
+                    android:textSize="@dimen/edit_contact_title_size"
+                    tools:text="Acme Inc." />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/contact_notes_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <View
+                    android:id="@+id/contact_notes_divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/divider_grey" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_notes_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/bigger_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:text="@string/notes"
+                    android:textSize="@dimen/bigger_text_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/activity_margin"
+                    android:layout_marginTop="@dimen/medium_margin"
+                    android:layout_marginEnd="@dimen/activity_margin"
+                    android:layout_marginBottom="@dimen/bigger_margin"
+                    android:textSize="@dimen/edit_contact_title_size"
+                    tools:text="Likes long walks and short novels." />
+            </LinearLayout>
+
             <View
                 android:id="@+id/contact_edit_top_divider"
                 android:layout_width="match_parent"

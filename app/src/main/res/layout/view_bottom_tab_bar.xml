@@ -71,18 +71,40 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:clickable="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:focusable="true"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingTop="@dimen/medium_margin"
         android:paddingBottom="@dimen/medium_margin">
 
-        <ImageView
-            android:id="@+id/tab_bar_recents_icon"
-            android:layout_width="@dimen/bottom_tab_icon_size"
-            android:layout_height="@dimen/bottom_tab_icon_size"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_clock_vector" />
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false">
+
+            <ImageView
+                android:id="@+id/tab_bar_recents_icon"
+                android:layout_width="@dimen/bottom_tab_icon_size"
+                android:layout_height="@dimen/bottom_tab_icon_size"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_clock_vector" />
+
+            <!-- Was missing entirely (unlike the Phone app's copy of this bar), so the Recents
+                 unread dot could never appear here no matter how many missed calls/voicemails
+                 were unread - the View Contact screen always looked "caught up" regardless. -->
+            <ImageView
+                android:id="@+id/tab_bar_recents_dot"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-4dp"
+                android:layout_marginEnd="-6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/unseen_dot"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/tab_bar_recents_label"
