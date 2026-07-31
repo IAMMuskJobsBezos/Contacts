@@ -2,15 +2,23 @@ package org.fossify.contacts.extensions
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.RadioGroupDialog
+import org.fossify.commons.extensions.getAlertDialogBuilder
+import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getFileOutputStream
+import org.fossify.commons.extensions.getProperPrimaryColor
 import org.fossify.commons.extensions.getPublicContactSourceSync
 import org.fossify.commons.extensions.getTempFile
 import org.fossify.commons.extensions.getVisibleContactSources
 import org.fossify.commons.extensions.hideKeyboard
 import org.fossify.commons.extensions.launchActivityIntent
+import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.sharePathIntent
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toFileDirItem
@@ -32,9 +40,74 @@ import org.fossify.contacts.R
 import org.fossify.contacts.activities.EditContactActivity
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.activities.ViewContactActivity
+import org.fossify.contacts.databinding.DialogYesNoConfirmationBinding
 import org.fossify.contacts.dialogs.ImportContactsDialog
 import org.fossify.contacts.helpers.DEFAULT_FILE_NAME
 import org.fossify.contacts.helpers.VcfExporter
+
+// Plain yes/no confirmation popup per ~/Downloads/shared-app-spec/02-yes-no-confirmation-popup.md:
+// bold centered question as the title (no separate message line), two custom MyTextView pill
+// "buttons" side by side (left = negative/dismiss, right = affirmative/confirm), each inverting
+// fill/outline + content color on press per 01-button-press-feedback.md. Mirrors
+// ContactActivity.showEmergencyCallDialog()'s "Call 911?" dialog, generalized so every plain
+// yes/no confirmation in the app (e.g. delete confirmations) can share one implementation instead
+// of duplicating the GradientDrawable/StateListDrawable press-invert code per call site.
+fun BaseSimpleActivity.showYesNoConfirmationDialog(
+    question: String,
+    negativeText: String = getString(org.fossify.commons.R.string.cancel),
+    positiveText: String = getString(org.fossify.commons.R.string.yes),
+    color: Int = getProperPrimaryColor(),
+    onConfirm: () -> Unit
+) {
+    val binding = DialogYesNoConfirmationBinding.inflate(layoutInflater)
+    val contrastColor = color.getContrastColor()
+
+    binding.dialogConfirmationTitle.text = question
+    binding.dialogConfirmationNegative.text = negativeText
+    binding.dialogConfirmationPositive.text = positiveText
+
+    val density = resources.displayMetrics.density
+    fun pill(fillColor: Int, strokeColor: Int?) = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = 12 * density
+        setColor(fillColor)
+        if (strokeColor != null) {
+            setStroke((2 * density).toInt(), strokeColor)
+        }
+    }
+
+    fun pressedColorStateList(pressed: Int, default: Int) = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+        intArrayOf(pressed, default)
+    )
+
+    val outlined = { pill(Color.WHITE, color) }
+    val filled = { pill(color, null) }
+
+    binding.dialogConfirmationNegative.background = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), filled())
+        addState(intArrayOf(), outlined())
+    }
+    binding.dialogConfirmationNegative.setTextColor(pressedColorStateList(pressed = contrastColor, default = color))
+
+    binding.dialogConfirmationPositive.background = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), outlined())
+        addState(intArrayOf(), filled())
+    }
+    binding.dialogConfirmationPositive.setTextColor(pressedColorStateList(pressed = color, default = contrastColor))
+
+    getAlertDialogBuilder().apply {
+        setupDialogStuff(binding.root, this) { dialog ->
+            binding.dialogConfirmationNegative.setOnClickListener {
+                dialog.dismiss()
+            }
+            binding.dialogConfirmationPositive.setOnClickListener {
+                dialog.dismiss()
+                onConfirm()
+            }
+        }
+    }
+}
 
 fun SimpleActivity.startCallIntent(recipient: String) {
     handlePermission(PERMISSION_CALL_PHONE) {

@@ -26,7 +26,6 @@ import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.signature.ObjectKey
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
-import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
@@ -43,6 +42,7 @@ import org.fossify.contacts.dialogs.CreateNewGroupDialog
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.extensions.editContact
 import org.fossify.contacts.extensions.shareContacts
+import org.fossify.contacts.extensions.showYesNoConfirmationDialog
 import org.fossify.contacts.helpers.*
 import org.fossify.contacts.interfaces.RefreshContactsListener
 import org.fossify.contacts.interfaces.RemoveFromGroupListener
@@ -208,7 +208,11 @@ class ContactsAdapter(
         val baseString = org.fossify.commons.R.string.deletion_confirmation
         val question = String.format(resources.getString(baseString), items)
 
-        ConfirmationDialog(activity, question) {
+        activity.showYesNoConfirmationDialog(
+            question = question,
+            positiveText = activity.getString(org.fossify.commons.R.string.delete),
+            color = activity.resources.getColor(org.fossify.commons.R.color.md_red_700, activity.theme)
+        ) {
             deleteContacts()
         }
     }

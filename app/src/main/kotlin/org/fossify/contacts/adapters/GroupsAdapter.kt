@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
-import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getTextSize
 import org.fossify.commons.extensions.groupsDB
@@ -22,6 +21,7 @@ import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.databinding.ItemGroupBinding
 import org.fossify.contacts.dialogs.RenameGroupDialog
 import org.fossify.contacts.extensions.config
+import org.fossify.contacts.extensions.showYesNoConfirmationDialog
 import org.fossify.contacts.interfaces.RefreshContactsListener
 
 class GroupsAdapter(
@@ -117,7 +117,11 @@ class GroupsAdapter(
         val baseString = org.fossify.commons.R.string.deletion_confirmation
         val question = String.format(resources.getString(baseString), items)
 
-        ConfirmationDialog(activity, question) {
+        activity.showYesNoConfirmationDialog(
+            question = question,
+            positiveText = activity.getString(org.fossify.commons.R.string.delete),
+            color = activity.resources.getColor(org.fossify.commons.R.color.md_red_700, activity.theme)
+        ) {
             ensureBackgroundThread {
                 deleteGroups()
             }

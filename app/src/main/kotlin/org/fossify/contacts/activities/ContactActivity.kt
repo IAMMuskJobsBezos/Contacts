@@ -29,9 +29,7 @@ import com.bumptech.glide.request.target.Target
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
-import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
-import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getAlertDialogBuilder
@@ -54,7 +52,9 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.contacts.R
 import org.fossify.contacts.databinding.DialogCall911Binding
 import org.fossify.contacts.databinding.ViewContactsHeaderBinding
+import org.fossify.contacts.extensions.setupInvertingPillButton
 import org.fossify.contacts.extensions.shareContacts
+import org.fossify.contacts.extensions.showYesNoConfirmationDialog
 import org.fossify.contacts.extensions.startCallIntent
 
 abstract class ContactActivity : SimpleActivity() {
@@ -69,10 +69,15 @@ abstract class ContactActivity : SimpleActivity() {
     fun setupContactsHeader(header: ViewContactsHeaderBinding) {
         header.headerLabel.setTextColor(getProperTextColor())
         val emergencyColor = resources.getColor(org.fossify.commons.R.color.md_red_700, theme)
-        header.emergencyButton.background.applyColorFilter(emergencyColor)
-        // always white on the red pill - getContrastColor() was picking a dark color here
-        header.emergencyIcon.applyColorFilter(Color.WHITE)
-        header.emergencyLabel.setTextColor(Color.WHITE)
+        // press-invert pill (spec 01-button-press-feedback.md) - always white on the red pill,
+        // getContrastColor() was picking a dark color here
+        setupInvertingPillButton(
+            button = header.emergencyButton,
+            icon = header.emergencyIcon,
+            label = header.emergencyLabel,
+            fillColor = emergencyColor,
+            contrastColor = Color.WHITE
+        )
         header.emergencyButton.setOnClickListener {
             showEmergencyCallDialog()
         }
@@ -209,7 +214,11 @@ abstract class ContactActivity : SimpleActivity() {
     }
 
     fun deleteContact() {
-        ConfirmationDialog(this) {
+        showYesNoConfirmationDialog(
+            question = getString(org.fossify.commons.R.string.proceed_with_deletion),
+            positiveText = getString(org.fossify.commons.R.string.delete),
+            color = resources.getColor(org.fossify.commons.R.color.md_red_700, theme)
+        ) {
             if (contact != null) {
                 ContactsHelper(this).deleteContact(contact!!, false) {
                     finish()
