@@ -7,13 +7,19 @@
     <string name="keypad_tab_label">Keypad</string>
     <string name="contacts_tab_label">Contacts</string>
     <string name="recent_tab_label">Recent</string>
-    <string name="last_name">Last name</string>
-    <string name="phone_number">Phone number</string>
-    <string name="show_optional_fields">Show optional fields</string>
-    <string name="hide_optional_fields">Hide optional fields</string>
-    <string name="address_line_1">Address line 1</string>
-    <string name="address_line_2">Address line 2</string>
-    <string name="zip_code">Zip code</string>
+    <!-- Contact editor field labels are Title Case. first_name, email and notes come from
+         Commons and are overridden here to match; other locales still resolve to their
+         Commons translations. -->
+    <string name="first_name">First Name</string>
+    <string name="last_name">Last Name</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="email">Email</string>
+    <string name="notes">Notes</string>
+    <string name="show_optional_fields">Show Optional Fields</string>
+    <string name="hide_optional_fields">Hide Optional Fields</string>
+    <string name="address_line_1">Address Line 1</string>
+    <string name="zip_code">Zip Code</string>
+    <string name="enter_a_name_first">Enter a name first</string>
     <string name="call_911_title">Call 911?</string>
     <string name="message">Message</string>
     <string name="edit_contact">Edit contact</string>
@@ -44,7 +50,7 @@
     <string name="no_contacts_with_emails">No contacts with emails have been found</string>
     <string name="no_contacts_with_phone_numbers">No contacts with phone numbers have been found</string>
 
-    <string name="new_contact">New contact</string>
+    <string name="new_contact">New Contact</string>
     <string name="select_contact">Select contact</string>
     <string name="nickname">Nickname</string>
     <string name="select_account">Select account</string>

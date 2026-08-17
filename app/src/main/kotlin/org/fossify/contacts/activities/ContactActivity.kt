@@ -63,12 +63,16 @@ abstract class ContactActivity : SimpleActivity() {
         protected const val INTENT_SELECT_RINGTONE = 600
         protected const val EMERGENCY_NUMBER = "911"
         const val LAUNCHED_FROM_VIEW_CONTACT = "launched_from_view_contact"
+
+        // fully rounded ends; any radius past half the pill's height reads the same
+        const val PILL_RADIUS_DP = 100f
     }
 
     // shared "Contacts" header band with the emergency 911 pill (view_contacts_header.xml)
     fun setupContactsHeader(header: ViewContactsHeaderBinding) {
         header.headerLabel.setTextColor(getProperTextColor())
-        val emergencyColor = resources.getColor(org.fossify.commons.R.color.md_red_700, theme)
+        // safety red, never themed and never re-derived from the palette
+        val emergencyColor = resources.getColor(R.color.eb_emergency, theme)
         // press-invert pill (spec 01-button-press-feedback.md) - always white on the red pill,
         // getContrastColor() was picking a dark color here
         setupInvertingPillButton(
@@ -76,7 +80,8 @@ abstract class ContactActivity : SimpleActivity() {
             icon = header.emergencyIcon,
             label = header.emergencyLabel,
             fillColor = emergencyColor,
-            contrastColor = Color.WHITE
+            contrastColor = Color.WHITE,
+            cornerRadiusDp = PILL_RADIUS_DP
         )
         header.emergencyButton.setOnClickListener {
             showEmergencyCallDialog()

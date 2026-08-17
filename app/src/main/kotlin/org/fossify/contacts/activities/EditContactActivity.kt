@@ -1,5 +1,7 @@
 package org.fossify.contacts.activities
 
+import android.animation.LayoutTransition
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -16,15 +18,25 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import android.provider.ContactsContract.CommonDataKinds.Website
 import android.provider.MediaStore
 import android.telephony.PhoneNumberUtils
+import android.text.InputFilter
+import android.text.InputType
+import android.util.TypedValue
+import android.view.MotionEvent
 import android.view.View
-import androidx.core.graphics.ColorUtils
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.PathInterpolator
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.RequestOptions
 import org.fossify.commons.dialogs.RadioGroupDialog
-import org.fossify.commons.extensions.adjustAlpha
-import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.areSystemAnimationsEnabled
+import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.checkAppSideloading
@@ -42,7 +54,6 @@ import org.fossify.commons.extensions.insetsController
 import org.fossify.commons.extensions.normalizePhoneNumber
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
-import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.CONTACT_ID
@@ -69,8 +80,13 @@ import org.fossify.commons.models.contacts.Event
 import org.fossify.commons.models.contacts.Organization
 import org.fossify.contacts.R
 import org.fossify.contacts.databinding.ActivityEditContactBinding
+import org.fossify.contacts.databinding.ViewEbFieldBinding
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.extensions.getCachePhotoUri
+import org.fossify.contacts.extensions.keepTypedLineClearOfKeyboard
+import org.fossify.contacts.extensions.setupInvertingOutlineButton
+import org.fossify.contacts.extensions.setupInvertingPillButton
+import org.fossify.contacts.extensions.showEbToast
 import org.fossify.contacts.extensions.viewContact
 import org.fossify.contacts.helpers.ADD_NEW_CONTACT_NUMBER
 import org.fossify.contacts.helpers.IS_FROM_SIMPLE_CONTACTS
@@ -91,10 +107,40 @@ class EditContactActivity : ContactActivity() {
 
         private const val OPTIONAL_FIELDS_EXPANDED = "optional_fields_expanded"
 
-        // experiment (2026-07-16): while the optional-fields toggle is pinned, a background-colored
-        // backdrop strip pins with it so scrolling content disappears beneath the pill's zone
-        // instead of showing around it. Flip to false to let content pass visibly beside the pill.
-        private const val PIN_TOGGLE_BLOCKS_CONTENT_BEHIND = true
+        private const val NAME_MAX_LENGTH = 20
+
+        // a field's caps label fades and slides in as the field gains content
+        private const val LABEL_ANIM_DURATION_MS = 220L
+        private const val LABEL_ANIM_OFFSET_DP = 5f
+
+        // Notes starts one line high and grows a line at a time to this many, then scrolls
+        private const val NOTES_MAX_LINES = 5
+        private const val NOTES_LINE_SPACING_MULTIPLIER = 1.4f
+        private const val NOTES_GROW_DURATION_MS = 160L
+
+        // lifts the pinned toggle above the fields sliding under it
+        private const val PINNED_TOGGLE_ELEVATION_DP = 4f
+
+        private const val TYPE_NAME = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        private const val TYPE_EMAIL = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        private const val TYPE_STREET = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        private const val TYPE_PARAGRAPH = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
+        // focus-to-compose
+        private const val COMPOSE_DURATION_MS = 520L
+
+        // opacity clears before the height finishes, so the block is invisible while the last
+        // of the collapse plays out
+        private const val COMPOSE_FADE_FRACTION = 0.8f
+
+        // blur then focus is what moving between two fields looks like; without this grace
+        // period the header would flicker collapsed -> expanded -> collapsed on every hop
+        private const val COMPOSE_BLUR_GRACE_MS = 130L
+
+        // CSS `ease`
+        private val COMPOSE_EASING = PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
     }
 
     private var lastPhotoIntentUri: Uri? = null
@@ -102,9 +148,27 @@ class EditContactActivity : ContactActivity() {
     private var isThirdPartyIntent = false
     private var originalContactSource = ""
     private var optionalFieldsExpanded = false
-    private var isTogglePinned = false
-    private var toggleRestingColor = 0
     private val binding by viewBinding(ActivityEditContactBinding::inflate)
+
+    // the single flag the whole focus-to-compose transition is derived from
+    private var isComposing = false
+    private var composeAnimator: ValueAnimator? = null
+    private var composeProgress = 0f
+    private var identityBlockHeight = 0
+    private val collapseRunnable = Runnable { setComposing(false) }
+
+    private val density get() = resources.displayMetrics.density
+
+    // every field group on the screen, in display order
+    private val requiredFields get() = listOf(binding.contactFirstName, binding.contactSurname, binding.contactNumber)
+
+    private val optionalFields
+        get() = listOf(
+            binding.contactEmail, binding.contactAddressLine1, binding.contactCity,
+            binding.contactState, binding.contactZip, binding.contactNotes
+        )
+
+    private val allFields get() = requiredFields + optionalFields
 
     enum class PrimaryNumberStatus {
         UNCHANGED, STARRED, UNSTARRED
@@ -175,21 +239,37 @@ class EditContactActivity : ContactActivity() {
     }
 
     private fun setupButtons() {
-        // Cancel/Save colors and the outline-to-fill press states live entirely in
-        // button_cancel_background / button_save_background + their content color selectors
+        val accent = resources.getColor(R.color.eb_accent, theme)
+        val onAccent = resources.getColor(R.color.eb_canvas, theme)
+        val buttonRadius = resources.getDimension(R.dimen.eb_button_radius) / density
+
+        // Cancel rests as a plum outline and fills on press; Save is the exact inverse. Both
+        // carry a 2dp border so the two buttons measure identically.
+        setupInvertingOutlineButton(
+            button = binding.contactCancelButton,
+            icon = binding.contactCancelIcon,
+            label = binding.contactCancelLabel,
+            outlineColor = accent,
+            contrastColor = onAccent,
+            cornerRadiusDp = buttonRadius
+        )
+        setupInvertingPillButton(
+            button = binding.contactSaveButton,
+            icon = binding.contactSaveIcon,
+            label = binding.contactSaveLabel,
+            fillColor = accent,
+            contrastColor = onAccent,
+            cornerRadiusDp = buttonRadius
+        )
+
         binding.contactSaveButton.setOnClickListener { saveContact() }
         binding.contactCancelButton.setOnClickListener {
             hideKeyboard()
             finish()
         }
 
-        // opaque composite of the old translucent tint, so the pill fully covers
-        // fields scrolling beneath it while pinned
-        toggleRestingColor = ColorUtils.compositeColors(getProperTextColor().adjustAlpha(0.1f), getProperBackgroundColor())
-        binding.contactOptionalToggle.background.applyColorFilter(toggleRestingColor)
-        binding.contactToggleBackdrop.setBackgroundColor(getProperBackgroundColor())
-        // no outline -> no elevation shadow: the backdrop must hide content, not draw a line
-        binding.contactToggleBackdrop.outlineProvider = null
+        // the toggle keeps no press state at all - colours and background come straight from the
+        // layout, unlike the Cancel/Save/911 pills above it
         binding.contactOptionalToggle.setOnClickListener {
             setOptionalFieldsExpanded(!optionalFieldsExpanded)
         }
@@ -199,29 +279,19 @@ class EditContactActivity : ContactActivity() {
         }
     }
 
-    // the toggle scrolls with the list, but pins below the header's bottom divider instead of
-    // leaving the screen; scrolling back down releases it into the list again. The backdrop
-    // strip pins with it so content vanishes under the pill's zone rather than showing beside it.
+    // CSS `position: sticky; top: 0` on the toggle: it scrolls with the list until it reaches
+    // the top of the scroll viewport, holds there, and settles back into the list on the way
+    // down. The wrapper stays transparent, so fields keep scrolling visibly behind the pill.
     private fun updateOptionalTogglePinning(scrollY: Int) {
-        val toggle = binding.contactOptionalToggle
-        val backdrop = binding.contactToggleBackdrop
-        val pinnedGap = resources.getDimensionPixelSize(org.fossify.commons.R.dimen.normal_margin)
-        val overshoot = scrollY + pinnedGap - toggle.top
-        val shouldPin = overshoot > 0
-        isTogglePinned = shouldPin
+        val wrapper = binding.contactOptionalToggleWrapper
+        val overshoot = scrollY - wrapper.top
 
-        if (shouldPin) {
-            toggle.translationY = overshoot.toFloat()
-            toggle.translationZ = 4 * resources.displayMetrics.density
-            if (PIN_TOGGLE_BLOCKS_CONTENT_BEHIND) {
-                backdrop.translationY = scrollY.toFloat()
-                backdrop.translationZ = 3 * resources.displayMetrics.density
-                backdrop.visibility = View.VISIBLE
-            }
+        if (overshoot > 0) {
+            wrapper.translationY = overshoot.toFloat()
+            wrapper.translationZ = PINNED_TOGGLE_ELEVATION_DP * density
         } else {
-            toggle.translationY = 0f
-            toggle.translationZ = 0f
-            backdrop.visibility = View.INVISIBLE
+            wrapper.translationY = 0f
+            wrapper.translationZ = 0f
         }
     }
 
@@ -230,13 +300,8 @@ class EditContactActivity : ContactActivity() {
         binding.contactOptionalHolder.beVisibleIf(expanded)
         binding.contactOptionalLabel.setText(if (expanded) R.string.hide_optional_fields else R.string.show_optional_fields)
         binding.contactOptionalArrow.setImageResource(
-            if (expanded) {
-                org.fossify.commons.R.drawable.ic_chevron_up_vector
-            } else {
-                org.fossify.commons.R.drawable.ic_chevron_down_vector
-            }
+            if (expanded) R.drawable.eb_ic_chevron_up else R.drawable.eb_ic_chevron_down
         )
-        binding.contactOptionalArrow.applyColorFilter(getProperTextColor())
     }
 
     private fun initContact() {
@@ -315,49 +380,267 @@ class EditContactActivity : ContactActivity() {
     }
 
     private fun setupViews() {
-        // the title sits in the fixed header outside contact_scrollview, so
-        // updateTextColors below does not reach it
-        binding.contactTitle.setTextColor(getProperTextColor())
+        setupField(binding.contactFirstName, R.string.first_name, TYPE_NAME, NAME_MAX_LENGTH)
+        setupField(binding.contactSurname, R.string.last_name, TYPE_NAME, NAME_MAX_LENGTH)
+        setupField(binding.contactNumber, R.string.phone_number, InputType.TYPE_CLASS_PHONE)
+        setupField(binding.contactEmail, R.string.email, TYPE_EMAIL)
+        setupField(binding.contactAddressLine1, R.string.address_line_1, TYPE_STREET)
+        setupField(binding.contactCity, R.string.city, TYPE_NAME)
+        setupField(binding.contactState, R.string.region, TYPE_NAME)
+        setupField(binding.contactZip, R.string.zip_code, InputType.TYPE_CLASS_NUMBER)
+        setupNotesField()
 
-        binding.contactFirstName.setText(contact!!.firstName)
-        binding.contactSurname.setText(contact!!.surname)
-        updateContactTitle()
-        binding.contactFirstName.doAfterTextChanged { updateContactTitle() }
-        binding.contactSurname.doAfterTextChanged { updateContactTitle() }
+        binding.contactFirstName.ebFieldInput.setText(contact!!.firstName)
+        binding.contactSurname.ebFieldInput.setText(contact!!.surname)
 
         val firstNumber = contact!!.phoneNumbers.firstOrNull()
-        binding.contactNumber.setText(firstNumber?.value ?: "")
-        binding.contactNumber.tag = firstNumber?.normalizedNumber ?: ""
+        binding.contactNumber.ebFieldInput.setText(firstNumber?.value ?: "")
+        binding.contactNumber.ebFieldInput.tag = firstNumber?.normalizedNumber ?: ""
 
-        binding.contactEmail.setText(contact!!.emails.firstOrNull()?.value ?: "")
+        binding.contactEmail.ebFieldInput.setText(contact!!.emails.firstOrNull()?.value ?: "")
 
+        // the editor shows a single street line, so a stored multi-line street is joined into it
+        // rather than having its extra lines quietly dropped the next time the contact is saved
         val address = contact!!.addresses.firstOrNull()
-        val streetLines = (address?.street?.ifEmpty { address.value } ?: "").split("\n")
-        binding.contactAddressLine1.setText(streetLines.getOrNull(0) ?: "")
-        binding.contactAddressLine2.setText(streetLines.drop(1).joinToString(" ").trim())
-        binding.contactCity.setText(address?.city ?: "")
-        binding.contactState.setText(address?.region ?: "")
-        binding.contactZip.setText(address?.postcode ?: "")
+        val street = (address?.street?.ifEmpty { address.value } ?: "")
+            .split("\n")
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .trim()
+        binding.contactAddressLine1.ebFieldInput.setText(street)
+        binding.contactCity.ebFieldInput.setText(address?.city ?: "")
+        binding.contactState.ebFieldInput.setText(address?.region ?: "")
+        binding.contactZip.ebFieldInput.setText(address?.postcode ?: "")
 
-        binding.contactNotes.setText(contact!!.notes)
+        binding.contactNotes.ebFieldInput.setText(contact!!.notes)
+
+        // every field starts in its resting state without animating, then animates from here on
+        allFields.forEach { refreshFieldState(it, animate = false) }
+        setupFocusToCompose()
+        listOf(binding.contactFirstName, binding.contactSurname).forEach {
+            it.ebFieldInput.doAfterTextChanged { updateContactTitle() }
+        }
+        updateContactTitle()
 
         updateAvatar()
-        binding.contactPhoto.setOnClickListener { trySetPhoto() }
+        binding.contactAvatarHolder.setOnClickListener { trySetPhoto() }
 
-        val hasOptionalData = arrayOf(
-            binding.contactEmail, binding.contactAddressLine1, binding.contactAddressLine2,
-            binding.contactCity, binding.contactState, binding.contactZip, binding.contactNotes
-        ).any { it.value.isNotEmpty() }
-        setOptionalFieldsExpanded(optionalFieldsExpanded || hasOptionalData)
+        setOptionalFieldsExpanded(optionalFieldsExpanded || optionalFields.any { it.ebFieldInput.value.isNotEmpty() })
+    }
 
-        updateTextColors(binding.contactScrollview)
+    // hint, input type and length limits are the only things that differ between field groups;
+    // everything visual comes from view_eb_field.xml so no field can drift from the others
+    private fun setupField(field: ViewEbFieldBinding, hintResId: Int, inputType: Int, maxLength: Int = 0) {
+        val label = getString(hintResId)
+        field.ebFieldLabel.text = label
+        field.ebFieldInput.apply {
+            hint = label
+            setInputType(inputType)
+            isSingleLine = true
+            setHorizontallyScrolling(true)
+            if (maxLength > 0) {
+                filters = arrayOf(InputFilter.LengthFilter(maxLength))
+            }
+            doAfterTextChanged { refreshFieldState(field, animate = true) }
+        }
+    }
+
+    // Notes is the one paragraph field: it opens one line high, gains a line at a time as the
+    // user types, and stops growing at five, scrolling inside itself past that
+    private fun setupNotesField() {
+        val field = binding.contactNotes
+        val label = getString(R.string.notes)
+        field.ebFieldLabel.text = label
+        field.ebFieldInput.apply {
+            hint = label
+            setInputType(TYPE_PARAGRAPH)
+            isSingleLine = false
+            minLines = 1
+            maxLines = NOTES_MAX_LINES
+            setLineSpacing(0f, NOTES_LINE_SPACING_MULTIPLIER)
+            isVerticalScrollBarEnabled = true
+            // let the box itself take the drag once it is full, instead of the page scrolling
+            setOnTouchListener { view, event ->
+                if (view.canScrollVertically(1) || view.canScrollVertically(-1)) {
+                    view.parent.requestDisallowInterceptTouchEvent(true)
+                    if (event.action == MotionEvent.ACTION_UP) {
+                        view.parent.requestDisallowInterceptTouchEvent(false)
+                        view.performClick()
+                    }
+                }
+                // the event still reaches the field itself, which places the caret as usual
+                false
+            }
+            doAfterTextChanged { refreshFieldState(field, animate = true) }
+        }
+
+        // grow/shrink the box over .16s rather than snapping a line taller mid-sentence
+        binding.contactOptionalHolder.layoutTransition = LayoutTransition().apply {
+            enableTransitionType(LayoutTransition.CHANGING)
+            disableTransitionType(LayoutTransition.APPEARING)
+            disableTransitionType(LayoutTransition.DISAPPEARING)
+            disableTransitionType(LayoutTransition.CHANGE_APPEARING)
+            disableTransitionType(LayoutTransition.CHANGE_DISAPPEARING)
+            setDuration(LayoutTransition.CHANGING, NOTES_GROW_DURATION_MS)
+        }
+    }
+
+    // the caps label only exists while the field has content, and the text itself is heavier and
+    // a notch larger than the placeholder it replaces
+    private fun refreshFieldState(field: ViewEbFieldBinding, animate: Boolean) {
+        val isFilled = field.ebFieldInput.value.isNotEmpty()
+
+        field.ebFieldInput.apply {
+            setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                resources.getDimension(if (isFilled) R.dimen.eb_text_field_value else R.dimen.eb_text_field_placeholder)
+            )
+            typeface = ResourcesCompat.getFont(
+                this@EditContactActivity,
+                if (isFilled) R.font.eb_poppins_bold else R.font.eb_poppins_semibold
+            )
+        }
+
+        val label = field.ebFieldLabel
+        if (isFilled == (label.visibility == View.VISIBLE)) {
+            return
+        }
+
+        label.animate().cancel()
+        if (!isFilled) {
+            label.beGone()
+            return
+        }
+
+        label.beVisible()
+        if (animate) {
+            label.alpha = 0f
+            label.translationY = LABEL_ANIM_OFFSET_DP * density
+            label.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(LABEL_ANIM_DURATION_MS)
+                .setInterpolator(AccelerateDecelerateInterpolator())
+                .start()
+        } else {
+            label.alpha = 1f
+            label.translationY = 0f
+        }
     }
 
     private fun updateContactTitle() {
-        val name = arrayOf(binding.contactFirstName.value, binding.contactSurname.value)
-            .filter { it.isNotEmpty() }
-            .joinToString(" ")
-        binding.contactTitle.text = name.ifEmpty { getString(R.string.new_contact) }
+        val first = binding.contactFirstName.ebFieldInput.value
+        val last = binding.contactSurname.ebFieldInput.value
+        val name = listOf(first, last).filter { it.isNotEmpty() }.joinToString(" ")
+        val title = name.ifEmpty { getString(R.string.new_contact) }
+
+        binding.contactTitle.text = title
+        // while composing, the header carries the name in the identity block's place, and it
+        // tracks every keystroke; at rest the header goes back to plain "Contacts"
+        if (isComposing) {
+            binding.contactsHeader.headerLabel.text = title
+        }
+        updateAvatarGlyph()
+    }
+
+    // Focus-to-compose: the moment any field takes focus the identity
+    // block collapses upward and Cancel/Save rises to sit under the header, freeing the screen
+    // for the fields and the keyboard. Losing focus reverses it.
+    private fun setupFocusToCompose() {
+        binding.contactIdentityBlock.post {
+            if (identityBlockHeight == 0) {
+                identityBlockHeight = binding.contactIdentityBlock.height
+            }
+        }
+
+        allFields.forEach { field ->
+            field.ebFieldInput.setOnFocusChangeListener { _, hasFocus ->
+                binding.root.removeCallbacks(collapseRunnable)
+                if (hasFocus) {
+                    setComposing(true)
+                } else {
+                    binding.root.postDelayed(collapseRunnable, COMPOSE_BLUR_GRACE_MS)
+                }
+            }
+        }
+
+        // A field keeps focus after the keyboard closes, so on its own the block would never
+        // come back. Putting the keyboard away is how someone says they are done typing, so
+        // that is what drops focus here - the spec's blur, in Android's terms.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            if (!insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                currentFocus?.clearFocus()
+            }
+
+            // hand back to the default handling so the children still get their insets
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
+
+        // installed last so it chains onto the focus listeners above rather than replacing them
+        binding.contactScrollview.keepTypedLineClearOfKeyboard(
+            resources.getDimensionPixelSize(R.dimen.eb_caret_keep_clear)
+        )
+    }
+
+    private fun setComposing(composing: Boolean) {
+        if (isComposing == composing) {
+            return
+        }
+
+        isComposing = composing
+        binding.contactsHeader.headerLabel.text = if (composing) {
+            binding.contactTitle.text
+        } else {
+            getString(R.string.contacts_header_title)
+        }
+
+        // measure lazily: the first focus can land before the block has ever been laid out
+        if (identityBlockHeight == 0) {
+            identityBlockHeight = binding.contactIdentityBlock.height
+        }
+
+        composeAnimator?.cancel()
+        val target = if (composing) 1f else 0f
+
+        // reduce-motion: skip the tween and land on the end state
+        if (!areSystemAnimationsEnabled) {
+            applyComposeProgress(target)
+            return
+        }
+
+        composeAnimator = ValueAnimator.ofFloat(composeProgress, target).apply {
+            duration = COMPOSE_DURATION_MS
+            interpolator = COMPOSE_EASING
+            addUpdateListener { applyComposeProgress(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    // every animated value is derived from this one fraction, so nothing can drift out of sync
+    private fun applyComposeProgress(progress: Float) {
+        composeProgress = progress
+        val restingHeight = identityBlockHeight
+
+        binding.contactIdentityBlock.apply {
+            // opacity finishes early (416ms of the 520ms) so the block is gone before it closes
+            alpha = (1f - progress / COMPOSE_FADE_FRACTION).coerceIn(0f, 1f)
+            translationY = -resources.getDimension(R.dimen.eb_identity_collapse_lift) * progress
+
+            val verticalPadding = 1f - progress
+            updatePadding(
+                top = (resources.getDimension(R.dimen.eb_avatar_block_padding_top) * verticalPadding).toInt(),
+                bottom = (resources.getDimension(R.dimen.eb_avatar_block_padding_bottom) * verticalPadding).toInt()
+            )
+
+            if (restingHeight > 0) {
+                updateLayoutParams { height = ((1f - progress) * restingHeight).toInt() }
+            }
+        }
+
+        val resting = resources.getDimension(R.dimen.eb_action_row_padding_vertical)
+        val focused = resources.getDimension(R.dimen.eb_action_row_padding_vertical_focused)
+        val rowPadding = (resting + (focused - resting) * progress).toInt()
+        binding.contactButtonsHolder.updatePadding(top = rowPadding, bottom = rowPadding)
     }
 
     private fun updateAvatar() {
@@ -368,10 +651,24 @@ class EditContactActivity : ContactActivity() {
         }
     }
 
+    // the lavender disc carries whichever of the three is available: the contact's own photo,
+    // else the first letter of the name being typed, else the person glyph
+    private fun updateAvatarGlyph() {
+        val hasPhoto = currentContactPhotoPath.isNotEmpty() || contact?.photo != null
+        val name = binding.contactFirstName.ebFieldInput.value.ifEmpty { binding.contactSurname.ebFieldInput.value }
+        val initial = name.trim().firstOrNull()?.uppercaseChar()
+
+        binding.contactPhoto.beVisibleIf(hasPhoto)
+        binding.contactAvatarInitial.beVisibleIf(!hasPhoto && initial != null)
+        binding.contactAvatarGlyph.beVisibleIf(!hasPhoto && initial == null)
+        binding.contactAvatarInitial.text = initial?.toString() ?: ""
+    }
+
     private fun showAvatarPlaceholder() {
         currentContactPhotoPath = ""
         contact?.photo = null
-        binding.contactPhoto.setImageResource(R.drawable.avatar_placeholder)
+        binding.contactPhoto.setImageDrawable(null)
+        updateAvatarGlyph()
     }
 
     private fun loadAvatar(path: String, bitmap: Bitmap? = null) {
@@ -383,8 +680,9 @@ class EditContactActivity : ContactActivity() {
         Glide.with(this)
             .load(bitmap ?: path)
             .apply(options)
-            .error(R.drawable.avatar_placeholder)
             .into(binding.contactPhoto)
+
+        updateAvatarGlyph()
     }
 
     private fun setupNewContact() {
@@ -406,13 +704,11 @@ class EditContactActivity : ContactActivity() {
             return
         }
 
-        val visibleFields = arrayOf(
-            binding.contactFirstName, binding.contactSurname, binding.contactNumber,
-            binding.contactEmail, binding.contactAddressLine1, binding.contactAddressLine2,
-            binding.contactCity, binding.contactState, binding.contactZip, binding.contactNotes
-        )
-        if (visibleFields.all { it.value.isEmpty() } && currentContactPhotoPath.isEmpty()) {
-            toast(R.string.fields_empty)
+        // a contact is identified by its name here, so a name is what Save requires
+        val hasName = binding.contactFirstName.ebFieldInput.value.isNotEmpty() ||
+            binding.contactSurname.ebFieldInput.value.isNotEmpty()
+        if (!hasName) {
+            showEbToast(getString(R.string.enter_a_name_first))
             return
         }
 
@@ -441,7 +737,7 @@ class EditContactActivity : ContactActivity() {
     // the screen edits only the fields it shows - any other data on the contact is preserved untouched
     private fun fillContactValues(): Contact {
         val phoneNumbers = ArrayList(contact!!.phoneNumbers.map { it.copy() })
-        val newNumber = binding.contactNumber.value
+        val newNumber = binding.contactNumber.ebFieldInput.value
         if (newNumber.isEmpty()) {
             if (phoneNumbers.isNotEmpty()) {
                 phoneNumbers.removeAt(0)
@@ -451,7 +747,7 @@ class EditContactActivity : ContactActivity() {
 
             // fix a glitch when the app thinks that a number changed because we fetched
             // normalized number +421903123456, then at getting it from the input field we get 0903123456, can happen at WhatsApp contacts
-            val fetchedNormalizedNumber = binding.contactNumber.tag?.toString() ?: ""
+            val fetchedNormalizedNumber = binding.contactNumber.ebFieldInput.tag?.toString() ?: ""
             if (PhoneNumberUtils.compare(normalizedNumber, fetchedNormalizedNumber)) {
                 normalizedNumber = fetchedNormalizedNumber
             }
@@ -464,7 +760,7 @@ class EditContactActivity : ContactActivity() {
         }
 
         val emails = ArrayList(contact!!.emails.map { it.copy() })
-        val newEmail = binding.contactEmail.value
+        val newEmail = binding.contactEmail.ebFieldInput.value
         if (newEmail.isEmpty()) {
             if (emails.isNotEmpty()) {
                 emails.removeAt(0)
@@ -476,12 +772,10 @@ class EditContactActivity : ContactActivity() {
         }
 
         val addresses = ArrayList(contact!!.addresses.map { it.copy() })
-        val street = arrayOf(binding.contactAddressLine1.value, binding.contactAddressLine2.value)
-            .filter { it.isNotEmpty() }
-            .joinToString("\n")
-        val city = binding.contactCity.value
-        val region = binding.contactState.value
-        val postcode = binding.contactZip.value
+        val street = binding.contactAddressLine1.ebFieldInput.value
+        val city = binding.contactCity.ebFieldInput.value
+        val region = binding.contactState.ebFieldInput.value
+        val postcode = binding.contactZip.ebFieldInput.value
         if (street.isEmpty() && city.isEmpty() && region.isEmpty() && postcode.isEmpty()) {
             if (addresses.isNotEmpty()) {
                 addresses.removeAt(0)
@@ -513,13 +807,13 @@ class EditContactActivity : ContactActivity() {
         }
 
         return contact!!.copy(
-            firstName = binding.contactFirstName.value,
-            surname = binding.contactSurname.value,
+            firstName = binding.contactFirstName.ebFieldInput.value,
+            surname = binding.contactSurname.ebFieldInput.value,
             photoUri = currentContactPhotoPath,
             phoneNumbers = phoneNumbers,
             emails = emails,
             addresses = addresses,
-            notes = binding.contactNotes.value
+            notes = binding.contactNotes.ebFieldInput.value
         )
     }
 

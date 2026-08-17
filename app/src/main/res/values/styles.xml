@@ -1,6 +1,18 @@
 <resources>
 
-    <style name="AppTheme" parent="AppTheme.Base" />
+    <!-- Poppins app-wide. Set on the theme *and* on the default widget styles: the theme
+         attribute alone doesn't reach every TextView, and the widget styles alone don't reach
+         views that resolve the family off the theme. Nothing in this app previously set a
+         typeface, so no deliberate per-view font choice is overridden here. -->
+    <style name="AppTheme" parent="AppTheme.Base">
+        <item name="android:fontFamily">@font/eb_poppins_semibold</item>
+        <item name="fontFamily">@font/eb_poppins_semibold</item>
+        <item name="android:textViewStyle">@style/EB.TextViewStyle</item>
+        <item name="android:editTextStyle">@style/EB.EditTextStyle</item>
+        <item name="editTextStyle">@style/EB.EditTextStyle</item>
+        <item name="android:buttonStyle">@style/EB.ButtonStyle</item>
+        <item name="buttonStyle">@style/EB.ButtonStyle</item>
+    </style>
 
     <style name="roundedImageView">
         <item name="cornerFamily">rounded</item>

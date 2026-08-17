@@ -7,6 +7,13 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.getAlertDialogBuilder
@@ -45,7 +52,7 @@ import org.fossify.contacts.dialogs.ImportContactsDialog
 import org.fossify.contacts.helpers.DEFAULT_FILE_NAME
 import org.fossify.contacts.helpers.VcfExporter
 
-// Plain yes/no confirmation popup per ~/Downloads/shared-app-spec/02-yes-no-confirmation-popup.md:
+// Plain yes/no confirmation popup:
 // bold centered question as the title (no separate message line), two custom MyTextView pill
 // "buttons" side by side (left = negative/dismiss, right = affirmative/confirm), each inverting
 // fill/outline + content color on press per 01-button-press-feedback.md. Mirrors
@@ -107,6 +114,41 @@ fun BaseSimpleActivity.showYesNoConfirmationDialog(
             }
         }
     }
+}
+
+// Transient message pill: dark, 28dp off the bottom, 18sp white text, gone again after 1900ms. The platform toast cannot be styled this way, and its own text
+// is too small to read for the people this suite is built for, so screens that need a transient
+// message use this instead. Lives here rather than in one screen's layout so any activity can
+// call it; the pill is added to the content root and removed when it expires.
+private const val EB_TOAST_DURATION_MS = 1900L
+
+fun Activity.showEbToast(text: String) {
+    val root = findViewById<FrameLayout>(android.R.id.content) ?: return
+    // an existing pill is replaced rather than stacked, so a fast double-tap shows one message
+    root.findViewById<View>(R.id.eb_toast_label)?.let { root.removeView(it) }
+
+    val toast = layoutInflater.inflate(R.layout.view_eb_toast, root, false) as TextView
+    toast.text = text
+
+    // the content root runs under the system bars, so the 28dp gap is measured from the top of
+    // the navigation bar rather than the bottom of the screen
+    val systemBottom = ViewCompat.getRootWindowInsets(root)
+        ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+        ?.bottom ?: 0
+
+    val margin = resources.getDimensionPixelSize(R.dimen.eb_toast_margin_horizontal)
+    toast.layoutParams = FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM
+    ).apply {
+        leftMargin = margin
+        rightMargin = margin
+        bottomMargin = resources.getDimensionPixelSize(R.dimen.eb_toast_margin_bottom) + systemBottom
+    }
+
+    root.addView(toast)
+    toast.postDelayed({ (toast.parent as? ViewGroup)?.removeView(toast) }, EB_TOAST_DURATION_MS)
 }
 
 fun SimpleActivity.startCallIntent(recipient: String) {

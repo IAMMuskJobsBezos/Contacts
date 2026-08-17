@@ -18,4 +18,8 @@ class Config(context: Context) : BaseConfig(context) {
         set(autoBackupContactSources) = prefs.edit().remove(AUTO_BACKUP_CONTACT_SOURCES).putStringSet(AUTO_BACKUP_CONTACT_SOURCES, autoBackupContactSources)
             .apply()
 
+    // prefs is protected on BaseConfig, so these live here rather than on ElderBerryTheme itself.
+    fun applyElderBerryTheme() = ElderBerryTheme.apply(context, this, prefs)
+
+    fun revertElderBerryTheme() = ElderBerryTheme.revert(this, prefs)
 }

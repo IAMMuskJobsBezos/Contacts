@@ -4,6 +4,7 @@
     android:id="@+id/contact_wrapper"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/eb_canvas"
     android:orientation="vertical">
 
     <include
@@ -18,78 +19,115 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/contact_photo"
-            android:layout_width="@dimen/edit_contact_avatar_size"
-            android:layout_height="@dimen/edit_contact_avatar_size"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/normal_margin"
-            android:contentDescription="@string/change_photo"
-            android:src="@drawable/avatar_placeholder" />
-
-        <org.fossify.commons.views.MyTextView
-            android:id="@+id/contact_title"
+        <!-- The identity block collapses to nothing the moment a field takes focus, handing its
+             room to the fields and the keyboard; the header title carries the name instead. It
+             animates as one unit, so avatar and name can never drift apart. -->
+        <LinearLayout
+            android:id="@+id/contact_identity_block"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/bigger_margin"
-            android:gravity="center"
-            android:textSize="@dimen/edit_contact_title_size"
-            tools:text="@string/new_contact" />
+            android:orientation="vertical"
+            android:paddingTop="@dimen/eb_avatar_block_padding_top"
+            android:paddingBottom="@dimen/eb_avatar_block_padding_bottom">
 
-        <View
-            android:id="@+id/contact_buttons_top_divider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="@dimen/big_margin"
-            android:background="@color/divider_grey" />
+            <!-- avatar: lavender disc carrying either the Feather person glyph, the first letter
+                 of the name, or the contact's own photo once one is set -->
+            <FrameLayout
+                android:id="@+id/contact_avatar_holder"
+                android:layout_width="@dimen/eb_avatar_size"
+                android:layout_height="@dimen/eb_avatar_size"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/eb_avatar_circle"
+                android:clickable="true"
+                android:contentDescription="@string/change_photo"
+                android:focusable="true">
 
+                <ImageView
+                    android:id="@+id/contact_photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/change_photo"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    tools:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/contact_avatar_glyph"
+                    android:layout_width="@dimen/eb_avatar_glyph_size"
+                    android:layout_height="@dimen/eb_avatar_glyph_size"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/eb_ic_user"
+                    android:tint="@color/eb_accent"
+                    tools:ignore="UseAppTint" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/contact_avatar_initial"
+                    style="@style/EB.AvatarInitial"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone"
+                    tools:text="M"
+                    tools:visibility="visible" />
+            </FrameLayout>
+
+            <org.fossify.commons.views.MyTextView
+                android:id="@+id/contact_title"
+                style="@style/EB.ContactName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/eb_avatar_name_gap"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                tools:text="@string/new_contact" />
+        </LinearLayout>
+
+        <!-- no separator rules above or below this row, by design -->
         <LinearLayout
             android:id="@+id/contact_buttons_holder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/activity_margin"
-            android:layout_marginTop="@dimen/bigger_margin"
-            android:layout_marginEnd="@dimen/activity_margin"
-            android:layout_marginBottom="@dimen/bigger_margin"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/eb_action_row_padding_horizontal"
+            android:paddingTop="@dimen/eb_action_row_padding_vertical"
+            android:paddingEnd="@dimen/eb_action_row_padding_horizontal"
+            android:paddingBottom="@dimen/eb_action_row_padding_vertical">
 
             <LinearLayout
                 android:id="@+id/contact_cancel_button"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/button_cancel_background"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingTop="@dimen/normal_margin"
-                android:paddingBottom="@dimen/normal_margin">
+                android:paddingTop="@dimen/eb_button_padding_vertical"
+                android:paddingBottom="@dimen/eb_button_padding_vertical">
 
                 <ImageView
                     android:id="@+id/contact_cancel_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="@dimen/medium_margin"
+                    android:layout_width="@dimen/eb_button_icon_size"
+                    android:layout_height="@dimen/eb_button_icon_size"
+                    android:layout_marginEnd="@dimen/eb_button_icon_gap"
                     android:contentDescription="@null"
                     android:duplicateParentState="true"
-                    android:src="@drawable/ic_cross_vector"
-                    android:tint="@color/button_cancel_content"
-                    tools:ignore="UseAppTint" />
+                    android:src="@drawable/eb_ic_x" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/contact_cancel_label"
+                    style="@style/EB.Text.W700"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:duplicateParentState="true"
                     android:text="@string/cancel"
-                    android:textColor="@color/button_cancel_content"
-                    android:textSize="19sp" />
+                    android:textSize="@dimen/eb_text_button" />
             </LinearLayout>
 
             <Space
-                android:layout_width="@dimen/big_margin"
+                android:layout_width="@dimen/eb_action_row_gap"
                 android:layout_height="1dp" />
 
             <LinearLayout
@@ -97,41 +135,32 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/button_save_background"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal"
-                android:paddingTop="@dimen/normal_margin"
-                android:paddingBottom="@dimen/normal_margin">
+                android:paddingTop="@dimen/eb_button_padding_vertical"
+                android:paddingBottom="@dimen/eb_button_padding_vertical">
 
                 <ImageView
                     android:id="@+id/contact_save_icon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="@dimen/medium_margin"
+                    android:layout_width="@dimen/eb_button_icon_size"
+                    android:layout_height="@dimen/eb_button_icon_size"
+                    android:layout_marginEnd="@dimen/eb_button_icon_gap"
                     android:contentDescription="@null"
                     android:duplicateParentState="true"
-                    android:src="@drawable/ic_check_vector"
-                    android:tint="@color/button_save_content"
-                    tools:ignore="UseAppTint" />
+                    android:src="@drawable/eb_ic_check" />
 
                 <org.fossify.commons.views.MyTextView
                     android:id="@+id/contact_save_label"
+                    style="@style/EB.Text.W700"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:duplicateParentState="true"
                     android:text="@string/save"
-                    android:textColor="@color/button_save_content"
-                    android:textSize="19sp" />
+                    android:textSize="@dimen/eb_text_button" />
             </LinearLayout>
         </LinearLayout>
-
-        <View
-            android:id="@+id/contact_buttons_divider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/divider_grey" />
     </LinearLayout>
 
     <ScrollView
@@ -149,85 +178,73 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="@dimen/activity_margin"
-            android:paddingEnd="@dimen/activity_margin"
-            android:paddingBottom="@dimen/section_margin">
+            android:paddingStart="@dimen/eb_field_list_padding_horizontal"
+            android:paddingTop="@dimen/eb_field_list_padding_top"
+            android:paddingEnd="@dimen/eb_field_list_padding_horizontal"
+            android:paddingBottom="@dimen/eb_field_list_padding_bottom">
 
-            <View
-                android:id="@+id/contact_toggle_backdrop"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginBottom="-64dp"
-                android:visibility="invisible" />
-
-            <org.fossify.commons.views.MyEditText
+            <include
                 android:id="@+id/contact_first_name"
+                layout="@layout/view_eb_field"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/big_margin"
-                android:hint="@string/first_name"
-                android:inputType="textCapWords"
-                android:maxLength="20"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:textCursorDrawable="@null"
-                android:textSize="@dimen/extra_big_text_size" />
+                android:layout_height="wrap_content" />
 
-            <org.fossify.commons.views.MyEditText
+            <include
                 android:id="@+id/contact_surname"
+                layout="@layout/view_eb_field"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/section_margin"
-                android:hint="@string/last_name"
-                android:inputType="textCapWords"
-                android:maxLength="20"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:textCursorDrawable="@null"
-                android:textSize="@dimen/extra_big_text_size" />
+                android:layout_marginTop="@dimen/eb_field_gap" />
 
-            <org.fossify.commons.views.MyEditText
+            <include
                 android:id="@+id/contact_number"
+                layout="@layout/view_eb_field"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/section_margin"
-                android:hint="@string/phone_number"
-                android:inputType="phone"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:textCursorDrawable="@null"
-                android:textSize="@dimen/extra_big_text_size" />
+                android:layout_marginTop="@dimen/eb_field_gap" />
 
+            <!-- transparent wrapper: while the pill is pinned, the fields keep scrolling
+                 visibly behind it -->
             <LinearLayout
-                android:id="@+id/contact_optional_toggle"
-                android:layout_width="wrap_content"
+                android:id="@+id/contact_optional_toggle_wrapper"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/section_margin"
-                android:background="@drawable/pill_background"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
+                android:layout_marginTop="@dimen/eb_field_gap"
+                android:gravity="center_horizontal"
                 android:orientation="horizontal"
-                android:paddingStart="26dp"
-                android:paddingTop="@dimen/normal_margin"
-                android:paddingEnd="26dp"
-                android:paddingBottom="@dimen/normal_margin">
+                android:paddingTop="@dimen/eb_pill_top_gap">
 
-                <ImageView
-                    android:id="@+id/contact_optional_arrow"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="@dimen/medium_margin"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_down_vector" />
-
-                <org.fossify.commons.views.MyTextView
-                    android:id="@+id/contact_optional_label"
+                <LinearLayout
+                    android:id="@+id/contact_optional_toggle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/show_optional_fields"
-                    android:textSize="@dimen/big_text_size" />
+                    android:background="@drawable/eb_pill_optional"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/eb_pill_padding_horizontal"
+                    android:paddingTop="@dimen/eb_pill_padding_vertical"
+                    android:paddingEnd="@dimen/eb_pill_padding_horizontal"
+                    android:paddingBottom="@dimen/eb_pill_padding_vertical">
+
+                    <ImageView
+                        android:id="@+id/contact_optional_arrow"
+                        android:layout_width="@dimen/eb_pill_icon_size"
+                        android:layout_height="@dimen/eb_pill_icon_size"
+                        android:layout_marginEnd="@dimen/eb_pill_icon_gap"
+                        android:contentDescription="@null"
+                        android:src="@drawable/eb_ic_chevron_down"
+                        android:tint="@color/eb_pill_label"
+                        tools:ignore="UseAppTint" />
+
+                    <org.fossify.commons.views.MyTextView
+                        android:id="@+id/contact_optional_label"
+                        style="@style/EB.PillLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/show_optional_fields" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
@@ -238,87 +255,47 @@
                 android:visibility="gone"
                 tools:visibility="visible">
 
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_email"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/email"
-                    android:inputType="textEmailAddress"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
 
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_address_line_1"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/address_line_1"
-                    android:inputType="textPostalAddress|textCapWords"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
 
-                <org.fossify.commons.views.MyEditText
-                    android:id="@+id/contact_address_line_2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/address_line_2"
-                    android:inputType="textPostalAddress|textCapWords"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
-
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_city"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/city"
-                    android:inputType="textCapWords"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
 
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_state"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/region"
-                    android:inputType="textCapWords"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
 
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_zip"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/zip_code"
-                    android:inputType="number"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
 
-                <org.fossify.commons.views.MyEditText
+                <include
                     android:id="@+id/contact_notes"
+                    layout="@layout/view_eb_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/section_margin"
-                    android:hint="@string/notes"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/extra_big_text_size" />
+                    android:layout_marginTop="@dimen/eb_field_gap" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

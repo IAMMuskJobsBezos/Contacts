@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ElderBerry palette, shared across the app suite and the launcher. Colour only: no
+         layout, size or spacing changes hang off these. -->
+
+    <color name="eb_accent">#FF6A3A7E</color>
+    <color name="eb_ink">#FF241030</color>
+    <color name="eb_ink_muted">#FF5C4468</color>
+    <color name="eb_canvas">#FFFFFFFF</color>
+    <color name="eb_plum_end">#FF2A1633</color>
+
+    <!-- Contact editor -->
+    <color name="eb_avatar_fill">#FFECE1F2</color>
+    <color name="eb_pill_fill">#FFE6E4E8</color>
+    <color name="eb_pill_label">#FF1A1A1A</color>
+    <color name="eb_field_line">#FFD8D5DB</color>
+    <color name="eb_placeholder">#FF8C8C8C</color>
+    <color name="eb_field_label">#FF6F6F6F</color>
+    <color name="eb_toast_bg">#FF241030</color>
+    <color name="eb_toast_text">#FFFFFFFF</color>
+
+    <!-- Safety red. Never themed, never re-tinted, identical in light and dark. -->
+    <color name="eb_emergency">#FFC62828</color>
+    <color name="eb_emergency_content">#FFFFFFFF</color>
+
+</resources>

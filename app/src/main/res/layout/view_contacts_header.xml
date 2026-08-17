@@ -6,50 +6,55 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/activity_margin"
-    android:paddingTop="@dimen/normal_margin"
-    android:paddingEnd="@dimen/activity_margin"
-    android:paddingBottom="@dimen/normal_margin">
+    android:paddingStart="@dimen/eb_header_padding_horizontal"
+    android:paddingTop="@dimen/eb_header_padding_top"
+    android:paddingEnd="@dimen/eb_header_padding_horizontal"
+    android:paddingBottom="@dimen/eb_header_padding_bottom">
 
+    <!-- capped and ellipsized: on the contact editor this label carries the contact's name
+         while a field is focused, and a long name must never push the 911 button -->
     <org.fossify.commons.views.MyTextView
         android:id="@+id/header_label"
+        style="@style/EB.HeaderTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="@string/contacts_header_title"
-        android:textSize="@dimen/actionbar_text_size" />
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:maxWidth="@dimen/eb_header_title_max_width"
+        android:text="@string/contacts_header_title" />
 
+    <!-- background and content colours are the press-invert pair, applied in
+         ContactActivity.setupContactsHeader() -->
     <LinearLayout
         android:id="@+id/emergency_button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/emergency_pill_background"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/bigger_margin"
-        android:paddingTop="@dimen/medium_margin"
-        android:paddingEnd="@dimen/bigger_margin"
-        android:paddingBottom="@dimen/medium_margin">
+        android:paddingStart="@dimen/eb_emergency_padding_horizontal"
+        android:paddingTop="@dimen/eb_emergency_padding_vertical"
+        android:paddingEnd="@dimen/eb_emergency_padding_horizontal"
+        android:paddingBottom="@dimen/eb_emergency_padding_vertical">
 
         <ImageView
             android:id="@+id/emergency_icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="@dimen/medium_margin"
+            android:layout_width="@dimen/eb_emergency_icon_size"
+            android:layout_height="@dimen/eb_emergency_icon_size"
+            android:layout_marginEnd="@dimen/eb_emergency_gap"
             android:contentDescription="@null"
             android:duplicateParentState="true"
             android:src="@drawable/ic_emergency_star" />
 
         <org.fossify.commons.views.MyTextView
             android:id="@+id/emergency_label"
+            style="@style/EB.EmergencyLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:duplicateParentState="true"
             android:text="911"
-            android:textSize="@dimen/extra_big_text_size"
-            android:textStyle="bold"
             tools:ignore="HardcodedText" />
     </LinearLayout>
 </LinearLayout>

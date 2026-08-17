@@ -5,7 +5,84 @@
     <dimen name="contact_icons_size">40dp</dimen>
     <dimen name="dialpad_button_size">60dp</dimen>
     <dimen name="top_contact_image_height">300dp</dimen>
+    <!-- still used by activity_view_contact -->
     <dimen name="edit_contact_avatar_size">110dp</dimen>
     <dimen name="edit_contact_title_size">26sp</dimen>
     <dimen name="bottom_tab_icon_size">32dp</dimen>
+
+    <!-- Contact editor. Authored on a 390dp reference width at roughly 1x density. -->
+
+    <!-- type -->
+    <dimen name="eb_text_header">26sp</dimen>
+    <dimen name="eb_text_emergency">22sp</dimen>
+    <dimen name="eb_text_contact_name">24sp</dimen>
+    <dimen name="eb_text_avatar_initial">57sp</dimen>
+    <dimen name="eb_text_button">19sp</dimen>
+    <dimen name="eb_text_pill">19sp</dimen>
+    <!-- 18sp is the floor for every piece of text in this app -->
+    <dimen name="eb_text_field_label">18sp</dimen>
+    <dimen name="eb_text_field_value">22sp</dimen>
+    <dimen name="eb_text_field_placeholder">20sp</dimen>
+    <dimen name="eb_text_toast">18sp</dimen>
+
+    <!-- header band -->
+    <dimen name="eb_header_padding_horizontal">18dp</dimen>
+    <dimen name="eb_header_padding_top">10dp</dimen>
+    <dimen name="eb_header_padding_bottom">8dp</dimen>
+    <!-- sized to the Phone fork's 911 pill so the two apps present an identical emergency
+         affordance (Commons bigger_margin / medium_margin) -->
+    <dimen name="eb_emergency_padding_horizontal">20dp</dimen>
+    <dimen name="eb_emergency_padding_vertical">8dp</dimen>
+    <dimen name="eb_emergency_icon_size">24dp</dimen>
+    <dimen name="eb_emergency_gap">8dp</dimen>
+    <dimen name="eb_header_title_max_width">200dp</dimen>
+
+    <!-- the gap the line being typed always keeps clear of the keyboard -->
+    <dimen name="eb_caret_keep_clear">24dp</dimen>
+
+    <!-- focus-to-compose: the identity block collapses while a field is focused -->
+    <dimen name="eb_action_row_padding_vertical_focused">16dp</dimen>
+    <dimen name="eb_identity_collapse_lift">12dp</dimen>
+
+    <!-- avatar + name -->
+    <dimen name="eb_avatar_size">102dp</dimen>
+    <dimen name="eb_avatar_glyph_size">57dp</dimen>
+    <dimen name="eb_avatar_block_padding_top">2dp</dimen>
+    <dimen name="eb_avatar_block_padding_bottom">10dp</dimen>
+    <dimen name="eb_avatar_name_gap">8dp</dimen>
+
+    <!-- cancel / save -->
+    <dimen name="eb_action_row_padding_horizontal">18dp</dimen>
+    <dimen name="eb_action_row_padding_vertical">12dp</dimen>
+    <dimen name="eb_action_row_gap">14dp</dimen>
+    <dimen name="eb_button_padding_vertical">10dp</dimen>
+    <dimen name="eb_button_icon_size">20dp</dimen>
+    <dimen name="eb_button_icon_gap">10dp</dimen>
+    <dimen name="eb_button_radius">14dp</dimen>
+    <dimen name="eb_button_stroke">2dp</dimen>
+
+    <!-- field list -->
+    <dimen name="eb_field_list_padding_horizontal">18dp</dimen>
+    <dimen name="eb_field_list_padding_top">24dp</dimen>
+    <dimen name="eb_field_list_padding_bottom">28dp</dimen>
+    <dimen name="eb_field_gap">36dp</dimen>
+    <dimen name="eb_field_label_gap">4dp</dimen>
+    <dimen name="eb_field_input_padding_bottom">8dp</dimen>
+    <dimen name="eb_field_underline">2.5dp</dimen>
+
+    <!-- optional-fields pill -->
+    <dimen name="eb_pill_padding_horizontal">26dp</dimen>
+    <dimen name="eb_pill_padding_vertical">10dp</dimen>
+    <dimen name="eb_pill_icon_size">20dp</dimen>
+    <dimen name="eb_pill_icon_gap">12dp</dimen>
+    <dimen name="eb_pill_top_gap">8dp</dimen>
+    <dimen name="eb_pill_radius">100dp</dimen>
+
+    <!-- toast -->
+    <dimen name="eb_toast_margin_horizontal">20dp</dimen>
+    <dimen name="eb_toast_margin_bottom">28dp</dimen>
+    <dimen name="eb_toast_padding_horizontal">20dp</dimen>
+    <dimen name="eb_toast_padding_vertical">16dp</dimen>
+    <dimen name="eb_toast_radius">16dp</dimen>
+    <dimen name="eb_toast_elevation">8dp</dimen>
 </resources>

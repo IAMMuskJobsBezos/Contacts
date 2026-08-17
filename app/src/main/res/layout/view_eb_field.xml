@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One field group: an optional caps label, the input
+     itself, and a 2.5dp rule under it. The label is GONE until the field has content, and a
+     GONE view contributes neither height nor margin, so an empty field sits tighter by exactly
+     the label's height. Hint, input type and length limits are
+     per-instance and set by the screen. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/eb_field_label"
+        style="@style/EB.FieldLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/eb_field_label_gap"
+        android:textAllCaps="true"
+        android:visibility="gone"
+        tools:text="First Name"
+        tools:visibility="visible" />
+
+    <org.fossify.commons.views.MyEditText
+        android:id="@+id/eb_field_input"
+        style="@style/EB.FieldInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:hint="First Name" />
+
+    <View
+        android:id="@+id/eb_field_underline"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/eb_field_underline"
+        android:background="@color/eb_field_line" />
+</LinearLayout>

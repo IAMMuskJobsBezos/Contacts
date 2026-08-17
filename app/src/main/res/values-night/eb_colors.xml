@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Dark surface: bg/ink roles invert, hue relationships hold, the accent lightens enough
+         to clear the contrast bar on a dark ground. -->
+
+    <color name="eb_accent">#FFD8BFE8</color>
+    <color name="eb_ink">#FFF6ECFD</color>
+    <color name="eb_ink_muted">#FFC9A3DA</color>
+    <color name="eb_canvas">#FF2A1633</color>
+
+    <color name="eb_avatar_fill">#FF432E51</color>
+    <color name="eb_pill_fill">#FF3E3346</color>
+    <color name="eb_pill_label">#FFF6ECFD</color>
+    <color name="eb_field_line">#FF574A62</color>
+    <color name="eb_placeholder">#FFA79DB0</color>
+    <color name="eb_field_label">#FFB6ADBF</color>
+    <color name="eb_toast_bg">#FF4A2C58</color>
+    <color name="eb_toast_text">#FFFFFFFF</color>
+
+</resources>

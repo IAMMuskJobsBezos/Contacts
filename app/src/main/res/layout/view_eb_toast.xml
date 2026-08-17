@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared ElderBerry toast: a dark pill pinned above the bottom of the screen, big enough to
+     read at arm's length. Attached to the activity's content root by showEbToast(), so any
+     screen can use it without owning a slot for it in its own layout. -->
+<org.fossify.commons.views.MyTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/eb_toast_label"
+    style="@style/EB.ToastLabel"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/eb_toast_background"
+    android:elevation="@dimen/eb_toast_elevation"
+    android:paddingStart="@dimen/eb_toast_padding_horizontal"
+    android:paddingTop="@dimen/eb_toast_padding_vertical"
+    android:paddingEnd="@dimen/eb_toast_padding_horizontal"
+    android:paddingBottom="@dimen/eb_toast_padding_vertical"
+    tools:text="Enter a name first" />

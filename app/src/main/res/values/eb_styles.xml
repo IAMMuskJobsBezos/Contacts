@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Poppins, weights 600/700/800 only. Routed through these three styles rather than set
+         directly on views, so the family is a one-place swap if that ever changes. -->
+    <style name="EB.Text.W600" parent="">
+        <item name="android:fontFamily">@font/eb_poppins_semibold</item>
+        <item name="fontFamily">@font/eb_poppins_semibold</item>
+    </style>
+
+    <style name="EB.Text.W700" parent="">
+        <item name="android:fontFamily">@font/eb_poppins_bold</item>
+        <item name="fontFamily">@font/eb_poppins_bold</item>
+    </style>
+
+    <style name="EB.Text.W800" parent="">
+        <item name="android:fontFamily">@font/eb_poppins_extrabold</item>
+        <item name="fontFamily">@font/eb_poppins_extrabold</item>
+    </style>
+
+    <!-- App-wide defaults. The theme attribute alone does not reach every TextView and the
+         widget styles alone do not reach views that resolve the family off the theme, so both
+         are set. 600 is the lightest weight in the system, so unstyled text still lands inside
+         the Poppins family rather than falling back to Roboto. -->
+    <style name="EB.TextViewStyle" parent="Widget.AppCompat.TextView">
+        <item name="android:fontFamily">@font/eb_poppins_semibold</item>
+        <item name="fontFamily">@font/eb_poppins_semibold</item>
+    </style>
+
+    <style name="EB.EditTextStyle" parent="Widget.AppCompat.EditText">
+        <item name="android:fontFamily">@font/eb_poppins_semibold</item>
+        <item name="fontFamily">@font/eb_poppins_semibold</item>
+    </style>
+
+    <style name="EB.ButtonStyle" parent="Widget.AppCompat.Button">
+        <item name="android:fontFamily">@font/eb_poppins_bold</item>
+        <item name="fontFamily">@font/eb_poppins_bold</item>
+    </style>
+
+    <!-- Named text roles for the contact editor: size + weight + colour travel together so a
+         screen can never pick up one without the others. -->
+
+    <style name="EB.HeaderTitle" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_header</item>
+        <item name="android:textColor">@color/eb_ink</item>
+    </style>
+
+    <!-- Digits only, so Roboto Black rather than Poppins - the same treatment the Phone fork
+         gives the 911 pill, which this pill is matched to end to end. -->
+    <style name="EB.EmergencyLabel" parent="">
+        <item name="android:fontFamily">sans-serif-black</item>
+        <item name="fontFamily">sans-serif-black</item>
+        <item name="android:textSize">@dimen/eb_text_emergency</item>
+    </style>
+
+    <style name="EB.ContactName" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_contact_name</item>
+        <item name="android:textColor">@color/eb_ink</item>
+    </style>
+
+    <style name="EB.AvatarInitial" parent="EB.Text.W800">
+        <item name="android:textSize">@dimen/eb_text_avatar_initial</item>
+        <item name="android:textColor">@color/eb_accent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="EB.PillLabel" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_pill</item>
+        <item name="android:textColor">@color/eb_pill_label</item>
+    </style>
+
+    <!-- The caps label above a filled field. 18sp is the floor for every piece of text. -->
+    <style name="EB.FieldLabel" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_field_label</item>
+        <item name="android:textColor">@color/eb_field_label</item>
+        <item name="android:letterSpacing">0.03</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- Typed value is heavier and larger than the placeholder. -->
+    <style name="EB.FieldInput" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_field_value</item>
+        <item name="android:textColor">@color/eb_ink</item>
+        <item name="android:textColorHint">@color/eb_placeholder</item>
+        <item name="android:background">@null</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">@dimen/eb_field_input_padding_bottom</item>
+        <item name="android:textCursorDrawable">@null</item>
+    </style>
+
+    <style name="EB.ToastLabel" parent="EB.Text.W700">
+        <item name="android:textSize">@dimen/eb_text_toast</item>
+        <item name="android:textColor">@color/eb_toast_text</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+</resources>
